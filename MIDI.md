@@ -80,13 +80,13 @@ Même procédure, en copiant
 
 ## Essais sur le vrai Oric
 
-Modifié le 2026-12-07 by GliouCNR©70
+Modifié le 2026-12-07 by GliouCNR©70 (les trois claviers marchent)
 
 | Clavier | Résultat |
 |---|---|
 | Akai LPK25 Wireless | marche : `.tap` chargé depuis la clé, puis clavier branché seul sur la LOCI |
 | Yamaha reface DX | marche, même façon |
-| Arturia KeyStep 32 | pas encore essayé (il manque le bon câble) |
+| Arturia KeyStep 32 | marche, même façon |
 
 Avec un vieux hub non alimenté (clé + clavier), ça n'a marché qu'une fois et
 la clé n'était pas toujours vue : manque de courant ou hub trop ancien.
