@@ -32,6 +32,13 @@ extern "C"
 #define CFG_TUH_MSC (4)
 #define CFG_TUH_VENDOR (0)
 
+// Modifié le 2026-12-07 by GliouCNR©70 : claviers USB-MIDI (usb_midi_host)
+#define CFG_TUH_MIDI (CFG_TUH_DEVICE_MAX)
+#define RPPICOMIDI_FORCE_USB_MIDI_HOST
+#define CFG_TUH_MAX_CABLES (1)
+#define CFG_TUH_MIDI_RX_BUFSIZE (128)
+#define CFG_TUH_MIDI_TX_BUFSIZE (64)
+
 #define CFG_TUH_DEVICE_MAX (8)
 #define CFG_TUH_ENDPOINT_MAX (16)
 #define CFG_TUH_MAX_SPEED (OPT_MODE_FULL_SPEED)

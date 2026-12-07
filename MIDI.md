@@ -1,0 +1,91 @@
+# LOCI + clavier USB-MIDI
+
+Créé le 2026-12-07 by GliouCNR©70
+
+Cette branche `midi` du firmware LOCI 0.3.1 permet de jouer sur un vrai Oric
+avec un clavier USB-MIDI (Arturia KeyStep 32, Akai LPK25 Wireless, Yamaha
+reface DX…) branché sur le port USB-C de la LOCI. Elle sert au programme
+`clavier-midi` (dépôt Programmes-Oric), qui n'a pas changé.
+
+## Ce que fait le firmware
+
+- La LOCI imite déjà une ACIA 6551 en `$0380-$0383` (données, état,
+  commande, contrôle). Avant, elle ne se reliait qu'à un modem USB (CDC).
+- Si **aucun modem** n'est branché, elle se relie maintenant au **premier
+  clavier USB-MIDI** trouvé (directement ou derrière un hub). Le modem garde
+  la priorité.
+- Clavier → Oric : les paquets USB-MIDI (4 octets) redeviennent un flux
+  d'octets MIDI ordinaire, lu en `$0380` (bit 3 de `$0381` = octet reçu).
+  Les SysEx passent (réponse à la demande d'identité).
+- Oric → clavier : les octets écrits en `$0380` (bit 4 de `$0381` = prêt)
+  sont regroupés en messages et envoyés en paquets USB-MIDI. Un clavier
+  sans entrée MIDI les perd sans bloquer l'Oric.
+- Comme pour le modem, rien ne passe tant que l'Oric n'a pas mis DTR
+  (bit 0 de `$0382`). Le réglage des bauds est ignoré en MIDI.
+- Seul le câble MIDI 0 du clavier est lu.
+- Dans le moniteur de la LOCI, la commande `status` montre le clavier :
+  `MIDI 1 in 1 out`.
+
+Fichiers changés : `src/mia/oric/acia.c`, `src/mia/usb/midi.c|h` (nouveaux),
+`src/mia/tusb_config.h`, `src/CMakeLists.txt`, et le pilote
+`src/usb_midi_host/` (copie de github.com/rppicomidi/usb_midi_host, MIT).
+
+## Les deux firmwares
+
+| Fichier | Quoi |
+|---|---|
+| `ORIC/LOCI/loci-firmware-0.3.1-midi-20261207.uf2` | firmware MIDI (cette branche) |
+| `ORIC/LOCI/loci-firmware-0.3.1-0.3.0-20250427.uf2` | firmware d'origine, pour revenir en arrière |
+
+Les deux contiennent la même ROM LOCI 0.3.0 et la même ROM de diagnostic
+(V1.08k), et gardent les réglages et fichiers de la LOCI.
+
+## Flasher la LOCI (d'après le manuel de la LOCI)
+
+1. Débrancher la LOCI de l'Oric et de tout appareil USB.
+2. Brancher d'abord le câble USB-C sur le Mac.
+3. Tenir enfoncé le bouton **Firmware** de la LOCI (le bouton caché).
+4. Brancher la LOCI au câble USB-C.
+5. Relâcher le bouton : la LED de la LOCI est éteinte.
+6. Un disque `RPI-RP2` apparaît sur le Mac : y copier le `.uf2` voulu
+   (glisser-déposer dans le Finder).
+7. Quand la LED se rallume, c'est fini. Débrancher le câble et remettre la
+   LOCI sur l'Oric.
+
+## Revenir au firmware d'origine
+
+Même procédure, en copiant
+`loci-firmware-0.3.1-0.3.0-20250427.uf2` à l'étape 6.
+
+## Brancher le clavier
+
+- Le port USB-C de la LOCI est un port hôte USB 2.0 Full Speed. Il faut un
+  adaptateur USB-C → USB-A, puis le câble USB du clavier.
+- Clé USB **et** clavier en même temps : il faut un petit hub USB,
+  alimenté de préférence (les hubs récents multi-ports marchent mal avec la
+  LOCI, les simples marchent mieux). Sans hub : charger `clavier-midi.tap`
+  depuis la clé, débrancher la clé et brancher le clavier une fois le
+  programme lancé.
+- Courant : sans hub alimenté, le clavier est alimenté par l'Oric à travers
+  la LOCI. Le KeyStep 32 consomme peu ; le reface DX peut tourner sur son
+  propre bloc ou ses piles.
+
+## Essai
+
+1. Lancer `clavier-midi` (disquette Sedoric ou `.tap`).
+2. Brancher le clavier (avant ou après) : son nom doit s'afficher en
+   quelques secondes (demande d'identité toutes les 2 s).
+3. Jouer : 3 voix, roues Pitch et Mod, flèches pour le volume, ESC pour
+   sortir.
+
+## Recompiler
+
+```
+./compiler-mac.sh          # ou : ./compiler-mac.sh propre
+```
+
+Le script explique ce qu'il faut : compilateur ARM 14.2.rel1 dans `~/opt`,
+libc « nano » (`-DLOCI_NANO_LIBC=ON`, la libc complète ne tient pas en
+RAM), et les ROM `locirom` et `test108k.rom` dans `src/roms/` (non suivies
+par git ; `test108k.rom` a été extraite du `.uf2` d'origine).
+Le résultat est `build/src/loci-firmware.uf2`.

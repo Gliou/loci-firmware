@@ -13,6 +13,10 @@ target_link_libraries(tinyusb_mia PUBLIC
 target_sources(tinyusb_mia PRIVATE
     ${TINY_USB_SRC_FILES}
 )
+# Modifié le 2026-12-07 by GliouCNR©70 : avec CFG_TUH_MIDI, usbh.c regroupe les
+# interfaces Audio Control + MIDI Streaming mais n'inclut pas class/audio/audio.h
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/tinyusb/src/host/usbh.c
+    PROPERTIES COMPILE_OPTIONS "-include;class/audio/audio.h")
 
 string(APPEND CMAKE_EXE_LINKER_FLAGS "-Wl,--print-memory-usage")
 # Creates C resources file from files in given directory
@@ -73,6 +77,7 @@ pico_set_linker_script(loci-firmware ${CMAKE_CURRENT_LIST_DIR}/memmap_xram_mia.l
 target_include_directories(loci-firmware PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
     ${CMAKE_CURRENT_LIST_DIR}/tinyusb/src
+    ${CMAKE_CURRENT_LIST_DIR}/usb_midi_host
     mia
     ${PROJECT_BINARY_DIR}
 )
@@ -91,6 +96,14 @@ target_compile_definitions(loci-firmware PRIVATE
 target_compile_options(loci-firmware PRIVATE
   -Wall -Wextra -Os
 )
+
+# Modifié le 2026-12-07 by GliouCNR©70 (pilote MIDI usb_midi_host plus haut)
+# Libc « nano » au choix (cmake -DLOCI_NANO_LIBC=ON) : la libc complète des
+# compilateurs ARM pour Mac (tables Unicode de iswspace) ne tient pas en RAM.
+option(LOCI_NANO_LIBC "Lier avec newlib-nano" OFF)
+if(LOCI_NANO_LIBC)
+    target_link_options(loci-firmware PRIVATE --specs=nano.specs)
+endif()
 
 target_link_libraries(loci-firmware PRIVATE
     pico_stdlib
@@ -145,6 +158,7 @@ target_sources(loci-firmware PRIVATE
     mia/usb/cdc.c
     mia/usb/hid.c
     mia/usb/kbd.c
+    mia/usb/midi.c
     mia/usb/mou.c
     mia/usb/msc.c
     mia/usb/pad.c
@@ -159,6 +173,8 @@ target_sources(loci-firmware PRIVATE
     fatfs/ffunicode.c
     littlefs/lfs.c
     littlefs/lfs_util.c
+    usb_midi_host/usb_midi_host.c
+    usb_midi_host/usb_midi_host_app_driver.c
 )
 
 # Project defines available to both Pi Picos.
