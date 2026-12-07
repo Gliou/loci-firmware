@@ -96,6 +96,18 @@ la LOCI (allumé avant l'Oric).
 
 ## Recompiler
 
+Récupérer d'abord les sous-modules, aux versions enregistrées. Le
+sous-module `src/pico-extras` pointe vers un dépôt qui n'existe plus : on
+prend le même commit chez Raspberry Pi (modifié le 2026-12-07 by
+GliouCNR©70).
+
+```
+git checkout midi
+git config submodule.src/pico-extras.url https://github.com/raspberrypi/pico-extras.git
+git submodule update --init --checkout
+(cd src/pico-sdk && git submodule update --init --checkout lib/tinyusb)
+```
+
 ```
 ./compiler-mac.sh          # ou : ./compiler-mac.sh propre
 ```
