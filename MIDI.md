@@ -78,6 +78,22 @@ Même procédure, en copiant
 3. Jouer : 3 voix, roues Pitch et Mod, flèches pour le volume, ESC pour
    sortir.
 
+## Essais sur le vrai Oric
+
+Modifié le 2026-12-07 by GliouCNR©70
+
+| Clavier | Résultat |
+|---|---|
+| Akai LPK25 Wireless | marche : `.tap` chargé depuis la clé, puis clavier branché seul sur la LOCI |
+| Yamaha reface DX | marche, même façon |
+| Arturia KeyStep 32 | pas encore essayé (il manque le bon câble) |
+
+Avec un vieux hub non alimenté (clé + clavier), ça n'a marché qu'une fois et
+la clé n'était pas toujours vue : manque de courant ou hub trop ancien.
+Méthode sûre : charger `clavier-midi.tap`, retirer la clé, brancher le
+clavier. Pour la disquette `.dsk`, il faut un hub alimenté qui marche avec
+la LOCI (allumé avant l'Oric).
+
 ## Recompiler
 
 ```
