@@ -14,8 +14,9 @@
  *
  * Modifié le 2026-12-07 by GliouCNR©70 : quand l'Oric envoie une demande
  * d'identité (F0 7E xx 06 01 F7), la LOCI glisse aussi dans le flux reçu le
- * nom USB du clavier : F0 7D 4E 4F 4D <nom en ASCII> F7 (7D = fabricant
- * « non commercial », 4E 4F 4D = "NOM"). Les programmes qui ne le
+ * nom USB du clavier : F0 7D 4E 41 4D 45 <nom en ASCII> F7 (7D = fabricant
+ * « non commercial », 4E 41 4D 45 = "NAME" ; d'abord "NOM", modifié le
+ * 2026-12-09 by GliouCNR©70). Les programmes qui ne le
  * connaissent pas l'ignorent comme n'importe quel SysEx.
  */
 
@@ -91,7 +92,7 @@ bool acia_do_cmd(uint8_t cmd);
 void acia_do_ctrl(uint8_t ctrl);
 
 //Modifié le 2026-12-07 by GliouCNR©70 : 64 au lieu de 32, pour que le nom
-//du clavier (jusqu'à 35 octets) tienne dans la file
+//du clavier (jusqu'à 36 octets) tienne dans la file
 #define ACIA_RX_BUFFER_SIZE 64
 #define ACIA_RX_BUFFER_IDX_MASK 0x3F
 static uint8_t acia_rx_buffer[ACIA_RX_BUFFER_SIZE];
@@ -147,10 +148,10 @@ static void acia_midi_name(void){
         return;
     }
     uint8_t free = (acia_rx_buffer_tail - acia_rx_buffer_head - 2) & ACIA_RX_BUFFER_IDX_MASK;
-    if(free < n + 6)
+    if(free < n + 7)
         return;                     //On réessaiera au tour suivant
-    static const uint8_t debut[5] = {0xF0, 0x7D, 0x4E, 0x4F, 0x4D};
-    for(int i = 0; i < 5; i++)
+    static const uint8_t debut[6] = {0xF0, 0x7D, 0x4E, 0x41, 0x4D, 0x45};   //"NAME"
+    for(int i = 0; i < 6; i++)
         acia_rx_put(debut[i]);
     for(size_t i = 0; i < n; i++)
         acia_rx_put((uint8_t)nom[i] & 0x7F);

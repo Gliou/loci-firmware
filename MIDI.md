@@ -1,118 +1,108 @@
-# LOCI + clavier USB-MIDI
+# LOCI + USB-MIDI keyboard
 
-Créé le 2026-12-07 by GliouCNR©70
-Modifié le 2026-12-07 by GliouCNR©70 — la LOCI donne le vrai nom du clavier à l'Oric
+*Créé le 2026-12-09 by GliouCNR©70 — English translation of [MIDI.fr.md](MIDI.fr.md) (version française)*
 
-Cette branche `midi` du firmware LOCI 0.3.1 permet de jouer sur un vrai Oric
-avec un clavier USB-MIDI (Arturia KeyStep 32, Akai LPK25 Wireless, Yamaha
-reface DX…) branché sur le port USB-C de la LOCI. Elle sert au programme
-`clavier-midi` (dépôt Programmes-Oric), qui n'a pas changé.
+This `midi` branch of the LOCI 0.3.1 firmware lets you play a real Oric with
+a USB-MIDI keyboard (Arturia KeyStep 32, Akai LPK25 Wireless, Yamaha
+reface DX…) plugged into the LOCI's USB-C port. It is made for the
+`clavier-midi` program (Programmes-Oric repository).
 
-## Ce que fait le firmware
+## What the firmware does
 
-- La LOCI imite déjà une ACIA 6551 en `$0380-$0383` (données, état,
-  commande, contrôle). Avant, elle ne se reliait qu'à un modem USB (CDC).
-- Si **aucun modem** n'est branché, elle se relie maintenant au **premier
-  clavier USB-MIDI** trouvé (directement ou derrière un hub). Le modem garde
-  la priorité.
-- Clavier → Oric : les paquets USB-MIDI (4 octets) redeviennent un flux
-  d'octets MIDI ordinaire, lu en `$0380` (bit 3 de `$0381` = octet reçu).
-  Les SysEx passent (réponse à la demande d'identité).
-- Oric → clavier : les octets écrits en `$0380` (bit 4 de `$0381` = prêt)
-  sont regroupés en messages et envoyés en paquets USB-MIDI. Un clavier
-  sans entrée MIDI les perd sans bloquer l'Oric.
-- Comme pour le modem, rien ne passe tant que l'Oric n'a pas mis DTR
-  (bit 0 de `$0382`). Le réglage des bauds est ignoré en MIDI.
-- Seul le câble MIDI 0 du clavier est lu.
-- Dans le moniteur de la LOCI, la commande `status` montre le clavier :
+- LOCI already emulates a 6551 ACIA at `$0380-$0383` (data, status,
+  command, control). Until now it only attached to a USB modem (CDC).
+- When **no modem** is plugged in, it now attaches to the **first USB-MIDI
+  keyboard** found (directly or behind a hub). The modem keeps priority.
+- Keyboard → Oric: USB-MIDI packets (4 bytes) are turned back into a plain
+  MIDI byte stream, read at `$0380` (bit 3 of `$0381` = byte received).
+  SysEx messages go through (identity reply).
+- Oric → keyboard: bytes written at `$0380` (bit 4 of `$0381` = ready) are
+  grouped into messages and sent as USB-MIDI packets. A keyboard with no
+  MIDI input drops them without blocking the Oric.
+- As with the modem, nothing goes through until the Oric sets DTR (bit 0
+  of `$0382`). The baud rate setting is ignored in MIDI mode.
+- Only MIDI cable 0 of the keyboard is read.
+- In the LOCI monitor, the `status` command shows the keyboard:
   `MIDI 1 in 1 out`.
-- **Nom du clavier** (ajouté le 2026-12-07 by GliouCNR©70). Quand un clavier
-  est monté, la LOCI lit ses chaînes USB « fabricant » et « produit ». Elle
-  en fait un nom en majuscules de 29 lettres au plus (par exemple
-  `AKAI LPK25 WIRELESS`), comme Logic l'affiche sur le Mac. Quand l'Oric
-  envoie une demande d'identité (`F0 7E xx 06 01 F7`), la LOCI la transmet
-  au clavier, comme avant. Elle glisse aussi dans le flux reçu
-  `F0 7D 4E 4F 4D <nom> F7` (`7D` = usage non commercial, `NOM` en ASCII).
-  Elle attend pour cela d'être entre deux messages du clavier. Un programme
-  qui ne connaît pas ce message l'ignore comme n'importe quel SysEx. La file
-  de réception passe de 32 à 64 octets pour que le nom y tienne.
+- **Keyboard name.** When a keyboard is mounted, LOCI reads its USB
+  "manufacturer" and "product" strings and makes an upper-case name of at
+  most 29 characters (for example `AKAI LPK25 WIRELESS`), the name Logic
+  shows on a Mac. When the Oric sends a MIDI Identity Request
+  (`F0 7E xx 06 01 F7`), LOCI forwards it to the keyboard as before, and
+  also inserts `F0 7D 4E 41 4D 45 <name> F7` into the received stream
+  (`7D` = non-commercial manufacturer ID, `4E 41 4D 45` = `NAME` in ASCII).
+  It waits until it is between two keyboard messages to do so. A program
+  that doesn't know this message ignores it like any other SysEx. The ACIA
+  receive buffer grows from 32 to 64 bytes so the name fits.
 
-Fichiers changés : `src/mia/oric/acia.c`, `src/mia/main.c` (appel de
-`midi_task()`), `src/mia/usb/midi.c|h` (nouveaux),
-`src/mia/tusb_config.h`, `src/CMakeLists.txt`, et le pilote
-`src/usb_midi_host/` (copie de github.com/rppicomidi/usb_midi_host, MIT).
+Changed files: `src/mia/oric/acia.c`, `src/mia/main.c` (calls
+`midi_task()`), `src/mia/usb/midi.c|h` (new), `src/mia/tusb_config.h`,
+`src/CMakeLists.txt`, and the `src/usb_midi_host/` driver (copy of
+github.com/rppicomidi/usb_midi_host, MIT licence), added through TinyUSB's
+`usbh_app_driver_get_cb` hook.
 
-## Les deux firmwares
+## Flashing LOCI (from the LOCI manual)
 
-| Fichier | Quoi |
+1. Unplug LOCI from the Oric and from any USB device.
+2. Plug the USB-C cable into the computer first.
+3. Hold down LOCI's **Firmware** button (the hidden one).
+4. Plug LOCI into the USB-C cable.
+5. Release the button: the LOCI LED is off.
+6. An `RPI-RP2` drive appears on the computer: copy the `.uf2` file onto it.
+7. When the LED comes back on, it's done. Unplug the cable and put LOCI back
+   on the Oric.
+
+To go back to the official firmware, use the same steps with the official
+`.uf2`.
+
+No ready-made `.uf2` is published for now: the firmware embeds the LOCI ROM
+and a diagnostic ROM, and their distribution in a third-party build has not
+been cleared yet. See "Building" below.
+
+## Plugging in the keyboard
+
+- LOCI's USB-C port is a USB 2.0 Full Speed host port. You need a USB-C →
+  USB-A adapter, then the keyboard's USB cable.
+- USB stick **and** keyboard at the same time: you need a small USB hub,
+  preferably powered (recent multi-port hubs work badly with LOCI, simple
+  ones work better). Without a hub: load `clavier-midi.tap` from the stick,
+  unplug the stick and plug in the keyboard once the program is running.
+- Power: without a powered hub, the keyboard is powered by the Oric through
+  LOCI. The KeyStep 32 draws little; the reface DX can run on its own
+  power supply or batteries.
+
+## Testing
+
+1. Start `clavier-midi` (Sedoric disk or `.tap`).
+2. Plug in the keyboard (before or after): its name should appear within a
+   few seconds (identity request every 2 s, and straight away when LOCI
+   sees a keyboard plugged in).
+3. Play: 3 voices, Pitch and Mod wheels, arrow keys for volume, ESC to
+   quit.
+
+## Tests on a real Oric
+
+| Keyboard | Result |
 |---|---|
-| `ORIC/LOCI/loci-firmware-0.3.1-midi-nom-20261207.uf2` | firmware MIDI avec le nom du clavier (cette branche, le plus récent) |
-| `ORIC/LOCI/loci-firmware-0.3.1-midi-20261207.uf2` | firmware MIDI sans le nom (celui essayé sur le vrai Oric) |
-| `ORIC/LOCI/loci-firmware-0.3.1-0.3.0-20250427.uf2` | firmware d'origine, pour revenir en arrière |
+| Akai LPK25 Wireless | works: `.tap` loaded from the stick, then the keyboard plugged alone into LOCI |
+| Yamaha reface DX | works, same way |
+| Arturia KeyStep 32 | works, same way |
 
-Les deux contiennent la même ROM LOCI 0.3.0 et la même ROM de diagnostic
-(V1.08k), et gardent les réglages et fichiers de la LOCI.
+The keyboard name was tested on a real Oric on 2026-12-08 with the Akai
+LPK25 Wireless: `AKAI LPK25 WIRELESS` is displayed (with the first version
+of the message, `NOM`, renamed `NAME` on 2026-12-09).
 
-## Flasher la LOCI (d'après le manuel de la LOCI)
+With an old unpowered hub (stick + keyboard), it only worked once and the
+stick was not always seen: not enough power, or a hub too old. Safe method:
+load `clavier-midi.tap`, remove the stick, plug in the keyboard. For the
+`.dsk` disk, you need a powered hub that works with LOCI (switched on
+before the Oric).
 
-1. Débrancher la LOCI de l'Oric et de tout appareil USB.
-2. Brancher d'abord le câble USB-C sur le Mac.
-3. Tenir enfoncé le bouton **Firmware** de la LOCI (le bouton caché).
-4. Brancher la LOCI au câble USB-C.
-5. Relâcher le bouton : la LED de la LOCI est éteinte.
-6. Un disque `RPI-RP2` apparaît sur le Mac : y copier le `.uf2` voulu
-   (glisser-déposer dans le Finder).
-7. Quand la LED se rallume, c'est fini. Débrancher le câble et remettre la
-   LOCI sur l'Oric.
+## Building
 
-## Revenir au firmware d'origine
-
-Même procédure, en copiant
-`loci-firmware-0.3.1-0.3.0-20250427.uf2` à l'étape 6.
-
-## Brancher le clavier
-
-- Le port USB-C de la LOCI est un port hôte USB 2.0 Full Speed. Il faut un
-  adaptateur USB-C → USB-A, puis le câble USB du clavier.
-- Clé USB **et** clavier en même temps : il faut un petit hub USB,
-  alimenté de préférence (les hubs récents multi-ports marchent mal avec la
-  LOCI, les simples marchent mieux). Sans hub : charger `clavier-midi.tap`
-  depuis la clé, débrancher la clé et brancher le clavier une fois le
-  programme lancé.
-- Courant : sans hub alimenté, le clavier est alimenté par l'Oric à travers
-  la LOCI. Le KeyStep 32 consomme peu ; le reface DX peut tourner sur son
-  propre bloc ou ses piles.
-
-## Essai
-
-1. Lancer `clavier-midi` (disquette Sedoric ou `.tap`).
-2. Brancher le clavier (avant ou après) : son nom doit s'afficher en
-   quelques secondes (demande d'identité toutes les 2 s).
-3. Jouer : 3 voix, roues Pitch et Mod, flèches pour le volume, ESC pour
-   sortir.
-
-## Essais sur le vrai Oric
-
-Modifié le 2026-12-07 by GliouCNR©70 (les trois claviers marchent)
-
-| Clavier | Résultat |
-|---|---|
-| Akai LPK25 Wireless | marche : `.tap` chargé depuis la clé, puis clavier branché seul sur la LOCI |
-| Yamaha reface DX | marche, même façon |
-| Arturia KeyStep 32 | marche, même façon |
-
-Avec un vieux hub non alimenté (clé + clavier), ça n'a marché qu'une fois et
-la clé n'était pas toujours vue : manque de courant ou hub trop ancien.
-Méthode sûre : charger `clavier-midi.tap`, retirer la clé, brancher le
-clavier. Pour la disquette `.dsk`, il faut un hub alimenté qui marche avec
-la LOCI (allumé avant l'Oric).
-
-## Recompiler
-
-Récupérer d'abord les sous-modules, aux versions enregistrées. Le
-sous-module `src/pico-extras` pointe vers un dépôt qui n'existe plus : on
-prend le même commit chez Raspberry Pi (modifié le 2026-12-07 by
-GliouCNR©70).
+First fetch the submodules, at the recorded versions. The `src/pico-extras`
+submodule points to a repository that no longer exists: use the same
+commit from Raspberry Pi.
 
 ```
 git checkout midi
@@ -122,11 +112,16 @@ git submodule update --init --checkout
 ```
 
 ```
-./compiler-mac.sh          # ou : ./compiler-mac.sh propre
+./compiler-mac.sh          # or: ./compiler-mac.sh propre   (clean build)
 ```
 
-Le script explique ce qu'il faut : compilateur ARM 14.2.rel1 dans `~/opt`,
-libc « nano » (`-DLOCI_NANO_LIBC=ON`, la libc complète ne tient pas en
-RAM), et les ROM `locirom` et `test108k.rom` dans `src/roms/` (non suivies
-par git ; `test108k.rom` a été extraite du `.uf2` d'origine).
-Le résultat est `build/src/loci-firmware.uf2`.
+The script (macOS) explains what it needs: Arm GNU Toolchain 14.2.rel1 in
+`~/opt`, the "nano" libc (`-DLOCI_NANO_LIBC=ON`; the full newlib pulls in
+27 KB of Unicode tables and the RAM overflows), and the `locirom` and
+`test108k.rom` ROMs in `src/roms/` (not tracked by git; `test108k.rom` was
+extracted from the official `.uf2`). The result is
+`build/src/loci-firmware.uf2`.
+
+Note: the bus loop (`act_loop`) is known to be sensitive to how the
+firmware is built. This build is made on macOS, not with the official
+Linux toolchain; feedback from other LOCI owners is welcome.
