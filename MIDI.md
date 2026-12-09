@@ -1,6 +1,7 @@
 # LOCI + clavier USB-MIDI
 
 Créé le 2026-12-07 by GliouCNR©70
+Modifié le 2026-12-07 by GliouCNR©70 — la LOCI donne le vrai nom du clavier à l'Oric
 
 Cette branche `midi` du firmware LOCI 0.3.1 permet de jouer sur un vrai Oric
 avec un clavier USB-MIDI (Arturia KeyStep 32, Akai LPK25 Wireless, Yamaha
@@ -25,8 +26,19 @@ reface DX…) branché sur le port USB-C de la LOCI. Elle sert au programme
 - Seul le câble MIDI 0 du clavier est lu.
 - Dans le moniteur de la LOCI, la commande `status` montre le clavier :
   `MIDI 1 in 1 out`.
+- **Nom du clavier** (ajouté le 2026-12-07 by GliouCNR©70). Quand un clavier
+  est monté, la LOCI lit ses chaînes USB « fabricant » et « produit ». Elle
+  en fait un nom en majuscules de 29 lettres au plus (par exemple
+  `AKAI LPK25 WIRELESS`), comme Logic l'affiche sur le Mac. Quand l'Oric
+  envoie une demande d'identité (`F0 7E xx 06 01 F7`), la LOCI la transmet
+  au clavier, comme avant. Elle glisse aussi dans le flux reçu
+  `F0 7D 4E 4F 4D <nom> F7` (`7D` = usage non commercial, `NOM` en ASCII).
+  Elle attend pour cela d'être entre deux messages du clavier. Un programme
+  qui ne connaît pas ce message l'ignore comme n'importe quel SysEx. La file
+  de réception passe de 32 à 64 octets pour que le nom y tienne.
 
-Fichiers changés : `src/mia/oric/acia.c`, `src/mia/usb/midi.c|h` (nouveaux),
+Fichiers changés : `src/mia/oric/acia.c`, `src/mia/main.c` (appel de
+`midi_task()`), `src/mia/usb/midi.c|h` (nouveaux),
 `src/mia/tusb_config.h`, `src/CMakeLists.txt`, et le pilote
 `src/usb_midi_host/` (copie de github.com/rppicomidi/usb_midi_host, MIT).
 
@@ -34,7 +46,8 @@ Fichiers changés : `src/mia/oric/acia.c`, `src/mia/usb/midi.c|h` (nouveaux),
 
 | Fichier | Quoi |
 |---|---|
-| `ORIC/LOCI/loci-firmware-0.3.1-midi-20261207.uf2` | firmware MIDI (cette branche) |
+| `ORIC/LOCI/loci-firmware-0.3.1-midi-nom-20261207.uf2` | firmware MIDI avec le nom du clavier (cette branche, le plus récent) |
+| `ORIC/LOCI/loci-firmware-0.3.1-midi-20261207.uf2` | firmware MIDI sans le nom (celui essayé sur le vrai Oric) |
 | `ORIC/LOCI/loci-firmware-0.3.1-0.3.0-20250427.uf2` | firmware d'origine, pour revenir en arrière |
 
 Les deux contiennent la même ROM LOCI 0.3.0 et la même ROM de diagnostic

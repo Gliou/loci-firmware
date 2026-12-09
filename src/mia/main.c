@@ -36,6 +36,7 @@
 #include "usb/pad.h"
 #include "usb/cdc.h"
 #include "usb/msc.h"
+#include "usb/midi.h"
 #include "oric/acia.h"
 #include "oric/map.h"
 #include "oric/dsk.h"
@@ -107,6 +108,7 @@ void main_task(void)
     kbd_task();
     pad_task();
     cdc_task();
+    midi_task();   // Modifié le 2026-12-07 by GliouCNR©70 : nom des claviers MIDI
     //vga_task();
     std_task();
     led_task();

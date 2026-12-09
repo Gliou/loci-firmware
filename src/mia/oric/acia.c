@@ -11,12 +11,19 @@
  * Les paquets USB-MIDI deviennent un flux d'octets MIDI lu en $0380, et les
  * octets écrits en $0380 repartent vers le clavier en paquets (SysEx compris).
  * Les bauds sont ignorés en MIDI. Le modem garde la priorité.
+ *
+ * Modifié le 2026-12-07 by GliouCNR©70 : quand l'Oric envoie une demande
+ * d'identité (F0 7E xx 06 01 F7), la LOCI glisse aussi dans le flux reçu le
+ * nom USB du clavier : F0 7D 4E 4F 4D <nom en ASCII> F7 (7D = fabricant
+ * « non commercial », 4E 4F 4D = "NOM"). Les programmes qui ne le
+ * connaissent pas l'ignorent comme n'importe quel SysEx.
  */
 
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 #include "tusb.h"
 #include "usb_midi_host.h"
 #include "sys/ext.h"
@@ -83,11 +90,73 @@ static cdc_control_line_state_t acia_line_state_rts;
 bool acia_do_cmd(uint8_t cmd);
 void acia_do_ctrl(uint8_t ctrl);
 
-#define ACIA_RX_BUFFER_SIZE 32
-#define ACIA_RX_BUFFER_IDX_MASK 0x1F
+//Modifié le 2026-12-07 by GliouCNR©70 : 64 au lieu de 32, pour que le nom
+//du clavier (jusqu'à 35 octets) tienne dans la file
+#define ACIA_RX_BUFFER_SIZE 64
+#define ACIA_RX_BUFFER_IDX_MASK 0x3F
 static uint8_t acia_rx_buffer[ACIA_RX_BUFFER_SIZE];
 volatile uint8_t acia_rx_buffer_head;
 volatile uint8_t acia_rx_buffer_tail;
+
+static uint8_t acia_id_pos;      //Octets de la demande d'identité déjà vus
+static bool acia_name_todo;      //Nom du clavier à envoyer à l'Oric
+static bool acia_rx_sysex;       //Le flux reçu est au milieu d'un SysEx
+
+/* Repère la demande d'identité F0 7E xx 06 01 F7 dans les octets de l'Oric.
+ */
+static void acia_midi_watch(uint8_t data){
+    static const uint8_t req[6] = {0xF0, 0x7E, 0x00, 0x06, 0x01, 0xF7};
+    if(data >= 0xF8)
+        return;     //Temps réel : peut arriver n'importe où
+    if(data == 0xF0){
+        acia_id_pos = 1;
+        return;
+    }
+    if(acia_id_pos == 0)
+        return;
+    if(acia_id_pos == 2 || data == req[acia_id_pos]){   //xx = n'importe quel canal
+        if(++acia_id_pos == 6){
+            acia_name_todo = true;
+            acia_id_pos = 0;
+        }
+    }else{
+        acia_id_pos = 0;
+    }
+}
+
+/* Place un octet reçu dans la file, en suivant les SysEx du clavier.
+ */
+static void acia_rx_put(uint8_t data){
+    if(data == 0xF0)
+        acia_rx_sysex = true;
+    else if(data >= 0x80 && data < 0xF8)
+        acia_rx_sysex = false;      //F7 ou tout autre octet d'état
+    acia_rx_buffer[acia_rx_buffer_head] = data;
+    acia_rx_buffer_head = (acia_rx_buffer_head + 1) & ACIA_RX_BUFFER_IDX_MASK;
+}
+
+/* Envoie le nom à l'Oric, entre deux messages du clavier et s'il y a la place.
+ */
+static void acia_midi_name(void){
+    if(!acia_name_todo || acia_rx_sysex)
+        return;
+    const char *nom = midi_get_name(acia_midi);
+    size_t n = strlen(nom);
+    if(n == 0){
+        acia_name_todo = false;     //Nom pas (encore) lu : rien à envoyer
+        return;
+    }
+    uint8_t free = (acia_rx_buffer_tail - acia_rx_buffer_head - 2) & ACIA_RX_BUFFER_IDX_MASK;
+    if(free < n + 6)
+        return;                     //On réessaiera au tour suivant
+    static const uint8_t debut[5] = {0xF0, 0x7D, 0x4E, 0x4F, 0x4D};
+    for(int i = 0; i < 5; i++)
+        acia_rx_put(debut[i]);
+    for(size_t i = 0; i < n; i++)
+        acia_rx_put((uint8_t)nom[i] & 0x7F);
+    acia_rx_put(0xF7);
+    acia_name_todo = false;
+}
 
 void acia_set_base_status(uint8_t bit_mask, bool set){
     if(set){
@@ -149,10 +218,8 @@ static void acia_midi_read(void){
     uint32_t n = tuh_midi_stream_read(acia_midi, &cable, tmp, free - 2);
     if(cable != 0)
         return;     //Seul le câble 0 passe
-    for(uint32_t i = 0; i < n; i++){
-        acia_rx_buffer[acia_rx_buffer_head] = tmp[i];
-        acia_rx_buffer_head = (acia_rx_buffer_head + 1) & ACIA_RX_BUFFER_IDX_MASK;
-    }
+    for(uint32_t i = 0; i < n; i++)
+        acia_rx_put(tmp[i]);
 }
 
 void acia_task(void){
@@ -177,6 +244,9 @@ void acia_task(void){
             acia_midi = midi_get_dev();
             if(acia_midi){
                 printf("ACIA on MIDI %d\n", acia_midi);
+                acia_id_pos = 0;
+                acia_name_todo = false;
+                acia_rx_sysex = false;
                 acia_set_base_status(ACIA_STAT_NOT_DSR,false);
                 acia_set_base_status(ACIA_STAT_NOT_DCD,false);
             }
@@ -190,6 +260,9 @@ void acia_task(void){
         acia_midi = 0;
         acia_rx_buffer_head = 0;
         acia_rx_buffer_tail = 0;
+        acia_id_pos = 0;
+        acia_name_todo = false;
+        acia_rx_sysex = false;
         acia_set_base_status((ACIA_STAT_NOT_DSR | ACIA_STAT_NOT_DCD) ,true);
         if(acia_line_state_dtr != 0){
             fire_irq = true;
@@ -203,6 +276,8 @@ void acia_task(void){
         if(!acia_stat_tx){
             {
                 if(acia_link_write(acia_tx_data)){
+                    if(acia_midi)
+                        acia_midi_watch(acia_tx_data);  //Une fois par octet parti
                     __dmb();
                     acia_stat_tx = ACIA_STAT_TX_EMPTY;
                     if(acia_tx_echo_enable){
@@ -219,6 +294,7 @@ void acia_task(void){
             }
         }
         if(acia_midi){
+            acia_midi_name();
             acia_midi_read();
         }else{
         uint32_t acia_rx_available = tuh_cdc_read_available(acia_dev);
