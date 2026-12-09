@@ -90,7 +90,8 @@ been cleared yet. See "Building" below.
 
 The keyboard name was tested on a real Oric on 2026-12-08 with the Akai
 LPK25 Wireless: `AKAI LPK25 WIRELESS` is displayed (with the first version
-of the message, `NOM`, renamed `NAME` on 2026-12-09).
+of the message, `NOM`). The final `NAME` message was tested on a real Oric
+on 2026-12-09: the name is displayed.
 
 With an old unpowered hub (stick + keyboard), it only worked once and the
 stick was not always seen: not enough power, or a hub too old. Safe method:

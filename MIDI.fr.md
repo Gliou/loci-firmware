@@ -110,6 +110,8 @@ Avec un vieux hub non alimenté (clé + clavier), ça n'a marché qu'une fois et
 la clé n'était pas toujours vue : manque de courant ou hub trop ancien.
 Le nom du clavier (message `NOM`) a été essayé sur le vrai Oric le
 2026-12-08 avec l'Akai LPK25 Wireless : `AKAI LPK25 WIRELESS` s'affiche.
+Le message définitif `NAME` a été essayé sur le vrai Oric le 2026-12-09 : le
+nom s'affiche (modifié le 2026-12-09 by GliouCNR©70).
 
 Méthode sûre : charger `clavier-midi.tap`, retirer la clé, brancher le
 clavier. Pour la disquette `.dsk`, il faut un hub alimenté qui marche avec
