@@ -26,6 +26,11 @@ function(create_resources dir output)
     file(WRITE ${output} "")
     # Collect input files
     file(GLOB bins ${dir}/*)
+    # Modifié le 2026-12-14 by GliouCNR©70 : ROM de diagnostic de Mike Brown
+    # optionnelle (cmake -DLOCI_DIAG_ROM=OFF), pour un .uf2 distribuable
+    if(NOT LOCI_DIAG_ROM)
+        list(FILTER bins EXCLUDE REGEX "/test108k\\.rom$")
+    endif()
     # Iterate through input files
     foreach(bin ${bins})
         message(STATUS "Adding ${bin}")
@@ -64,6 +69,7 @@ function(create_resources dir output)
     file(APPEND ${output} "const size_t __in_flash() rom_desc_cnt = sizeof(rom_desc)/sizeof(rom_desc[0]);\n")
 endfunction()
 
+option(LOCI_DIAG_ROM "Embarquer la ROM de diagnostic test108k.rom (Mike Brown)" ON)
 create_resources(${CMAKE_CURRENT_LIST_DIR}/roms ${CMAKE_BINARY_DIR}/loci_roms.h)
 
 # The Oric LOCI MIA (media interface adapter)
@@ -190,9 +196,10 @@ set_property(TARGET loci-firmware
     LOCIFW_MAX_PHI2=8000
     LOCIFW_EXFAT=1
     LOCIFW_BOARD="Rev 1.x"
-    EMBEDDED_TEST108K_ROM=1
     EMBEDDED_EXTRA_ROMS=1
 )
+# EMBEDDED_TEST108K_ROM est défini par loci_roms.h quand test108k.rom est
+# embarquée (voir LOCI_DIAG_ROM plus haut)
 if(DEFINED LOCIFW_VERSION)
     set_property(TARGET loci-firmware
         APPEND PROPERTY COMPILE_DEFINITIONS

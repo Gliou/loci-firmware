@@ -55,9 +55,14 @@ github.com/rppicomidi/usb_midi_host, MIT licence), added through TinyUSB's
 To go back to the official firmware, use the same steps with the official
 `.uf2`.
 
-No ready-made `.uf2` is published for now: the firmware embeds the LOCI ROM
-and a diagnostic ROM, and their distribution in a third-party build has not
-been cleared yet. See "Building" below.
+About distribution (2026-12-14): Sodiumlightbaby, author of LOCI and of
+the LOCI ROM, agreed to forks and to the distribution of builds, LOCI ROM
+included. The diagnostic ROM (`test108k.rom`) is by Mike Brown, so the
+distributed `.uf2` is built **without** it
+(`loci-firmware-0.3.1-midi-name-sansdiag-20261214.uf2`, 346 112 bytes). The
+only thing missing is booting the diagnostic ROM by holding the LOCI button;
+a diagnostic ROM already copied to LOCI's internal storage by an earlier
+firmware stays there. See "Building" below.
 
 ## Step by step: USB stick first, then the keyboard
 
@@ -155,14 +160,16 @@ git submodule update --init --checkout
 
 ```
 ./compiler-mac.sh          # or: ./compiler-mac.sh propre   (clean build)
+./compiler-mac.sh diag     # with the diagnostic ROM, for yourself only
 ```
 
 The script (macOS) explains what it needs: Arm GNU Toolchain 14.2.rel1 in
 `~/opt`, the "nano" libc (`-DLOCI_NANO_LIBC=ON`; the full newlib pulls in
-27 KB of Unicode tables and the RAM overflows), and the `locirom` and
-`test108k.rom` ROMs in `src/roms/` (not tracked by git; `test108k.rom` was
-extracted from the official `.uf2`). The result is
-`build/src/loci-firmware.uf2`.
+27 KB of Unicode tables and the RAM overflows), and the `locirom` ROM in
+`src/roms/` (not tracked by git). By default it builds **without** the
+diagnostic ROM (`-DLOCI_DIAG_ROM=OFF`); with `diag`, it also needs
+`test108k.rom` in `src/roms/` (extracted from the official `.uf2`). The
+result is `build/src/loci-firmware.uf2`.
 
 Note: the bus loop (`act_loop`) is known to be sensitive to how the
 firmware is built. This build is made on macOS, not with the official
