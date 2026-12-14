@@ -43,6 +43,10 @@ github.com/rppicomidi/usb_midi_host, MIT licence), added through TinyUSB's
 
 ## Flashing LOCI (from the LOCI manual)
 
+Any computer will do (Mac, Windows, Linux): flashing is just copying a file
+onto a drive. After that, the keyboard plugs straight into LOCI, with no
+computer.
+
 1. Unplug LOCI from the Oric and from any USB device.
 2. Plug the USB-C cable into the computer first.
 3. Hold down LOCI's **Firmware** button (the hidden one).

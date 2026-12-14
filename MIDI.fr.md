@@ -76,12 +76,17 @@ Le `.uf2` distribué est donc le complet,
 
 ## Flasher la LOCI (d'après le manuel de la LOCI)
 
+N'importe quel ordinateur convient (Mac, Windows, Linux) : flasher, c'est
+seulement copier un fichier sur un disque. Ensuite, le clavier se branche
+directement sur la LOCI, sans ordinateur (ajouté le 2026-12-14 by
+GliouCNR©70).
+
 1. Débrancher la LOCI de l'Oric et de tout appareil USB.
-2. Brancher d'abord le câble USB-C sur le Mac.
+2. Brancher d'abord le câble USB-C sur l'ordinateur.
 3. Tenir enfoncé le bouton **Firmware** de la LOCI (le bouton caché).
 4. Brancher la LOCI au câble USB-C.
 5. Relâcher le bouton : la LED de la LOCI est éteinte.
-6. Un disque `RPI-RP2` apparaît sur le Mac : y copier le `.uf2` voulu
+6. Un disque `RPI-RP2` apparaît sur l'ordinateur : y copier le `.uf2` voulu
    (glisser-déposer dans le Finder).
 7. Quand la LED se rallume, c'est fini. Débrancher le câble et remettre la
    LOCI sur l'Oric.
