@@ -57,12 +57,15 @@ To go back to the official firmware, use the same steps with the official
 
 About distribution (2026-12-14): Sodiumlightbaby, author of LOCI and of
 the LOCI ROM, agreed to forks and to the distribution of builds, LOCI ROM
-included. The diagnostic ROM (`test108k.rom`) is by Mike Brown, so the
-distributed `.uf2` is built **without** it
-(`loci-firmware-0.3.1-midi-name-sansdiag-20261214.uf2`, 346 112 bytes). The
-only thing missing is booting the diagnostic ROM by holding the LOCI button;
-a diagnostic ROM already copied to LOCI's internal storage by an earlier
-firmware stays there. See "Building" below.
+included. The diagnostic ROM (`test108k.rom`, booted by holding the LOCI
+button) is by **Mike Brown**, who also agreed to its inclusion, unchanged,
+on the condition of linking to its original home, with the project, its
+source and its documentation:
+https://oric.signal11.org.uk/html/diagrom.htm
+
+The distributed `.uf2` is therefore the full one,
+`loci-firmware-0.3.1-midi-name-20261214.uf2` (379 392 bytes): LOCI ROM,
+Mike Brown's diagnostic ROM and USB-MIDI. See "Building" below.
 
 ## Step by step: USB stick first, then the keyboard
 
@@ -160,16 +163,17 @@ git submodule update --init --checkout
 
 ```
 ./compiler-mac.sh          # or: ./compiler-mac.sh propre   (clean build)
-./compiler-mac.sh diag     # with the diagnostic ROM, for yourself only
+./compiler-mac.sh sansdiag # without the diagnostic ROM
 ```
 
 The script (macOS) explains what it needs: Arm GNU Toolchain 14.2.rel1 in
 `~/opt`, the "nano" libc (`-DLOCI_NANO_LIBC=ON`; the full newlib pulls in
 27 KB of Unicode tables and the RAM overflows), and the `locirom` ROM in
-`src/roms/` (not tracked by git). By default it builds **without** the
-diagnostic ROM (`-DLOCI_DIAG_ROM=OFF`); with `diag`, it also needs
-`test108k.rom` in `src/roms/` (extracted from the official `.uf2`). The
-result is `build/src/loci-firmware.uf2`.
+`src/roms/` (not tracked by git). By default it also embeds Mike Brown's
+diagnostic ROM, which must then be in `src/roms/test108k.rom` (extracted
+from the official `.uf2`; original project: https://oric.signal11.org.uk/html/diagrom.htm).
+`sansdiag` builds without it (`-DLOCI_DIAG_ROM=OFF`). The result is
+`build/src/loci-firmware.uf2`.
 
 Note: the bus loop (`act_loop`) is known to be sensitive to how the
 firmware is built. This build is made on macOS, not with the official

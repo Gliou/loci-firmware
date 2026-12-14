@@ -5,7 +5,7 @@
 Créé le 2026-12-07 by GliouCNR©70
 Modifié le 2026-12-07 by GliouCNR©70 — la LOCI donne le vrai nom du clavier à l'Oric
 Modifié le 2026-12-09 by GliouCNR©70 — message NAME au lieu de NOM ; ce fichier s'appelait MIDI.md (le MIDI.md est maintenant en anglais)
-Modifié le 2026-12-14 by GliouCNR©70 — firmware distribuable sans la ROM de diagnostic de Mike Brown
+Modifié le 2026-12-14 by GliouCNR©70 — accords de Sodiumlightbaby et de Mike Brown pour la distribution
 
 Cette branche `midi` du firmware LOCI 0.3.1 permet de jouer sur un vrai Oric
 avec un clavier USB-MIDI (Arturia KeyStep 32, Akai LPK25 Wireless, Yamaha
@@ -51,8 +51,9 @@ Fichiers changés : `src/mia/oric/acia.c`, `src/mia/main.c` (appel de
 
 | Fichier | Quoi |
 |---|---|
-| `ORIC/LOCI/loci-firmware-0.3.1-midi-name-sansdiag-20261214.uf2` | **à distribuer** : le même, sans la ROM de diagnostic de Mike Brown (346 112 octets) |
-| `ORIC/LOCI/loci-firmware-0.3.1-midi-name-20261209.uf2` | firmware MIDI avec le nom du clavier, message `NAME`, avec la ROM de diagnostic (pour soi, à ne pas distribuer) |
+| `ORIC/LOCI/loci-firmware-0.3.1-midi-name-20261214.uf2` | **à distribuer** : firmware MIDI avec le nom du clavier (`NAME`) et la ROM de diagnostic (379 392 octets) |
+| `ORIC/LOCI/loci-firmware-0.3.1-midi-name-sansdiag-20261214.uf2` | le même, sans la ROM de diagnostic (346 112 octets) |
+| `ORIC/LOCI/loci-firmware-0.3.1-midi-name-20261209.uf2` | le même que celui du 14, compilé le 9 (seules la date et l'heure de compilation diffèrent) |
 | `ORIC/LOCI/loci-firmware-0.3.1-midi-nom-20261207.uf2` | ancien, message `NOM` : plus reconnu par clavier-midi |
 | `ORIC/LOCI/loci-firmware-0.3.1-midi-20261207.uf2` | firmware MIDI sans le nom |
 | `ORIC/LOCI/loci-firmware-0.3.1-0.3.0-20250427.uf2` | firmware d'origine, pour revenir en arrière |
@@ -61,13 +62,17 @@ Tous contiennent la même ROM LOCI 0.3.0 et gardent les réglages et
 fichiers de la LOCI. Tous, sauf le `sansdiag`, contiennent aussi la ROM de
 diagnostic de Mike Brown (V1.08k).
 
-**Distribution (2026-12-14) :** Sodiumlightbaby, auteur de la LOCI et de sa
-ROM, est d'accord pour les forks et la distribution, ROM LOCI comprise. Il
-ne peut pas parler pour Mike Brown, auteur de la ROM de diagnostic : le
-`.uf2` distribué est donc compilé **sans** elle. La seule chose perdue est
-le démarrage sur la ROM de diagnostic en tenant le bouton de la LOCI
-appuyé. Une ROM de diagnostic déjà copiée dans la mémoire interne de la
-LOCI par un ancien firmware y reste.
+**Distribution (2026-12-14) :**
+- Sodiumlightbaby, auteur de la LOCI et de sa ROM, est d'accord pour les
+  forks et la distribution, ROM LOCI comprise.
+- **Mike Brown**, auteur de la ROM de diagnostic (lancée en tenant le
+  bouton de la LOCI appuyé), est d'accord pour qu'elle soit incluse, sans
+  modification, à condition de donner le lien vers sa page d'origine, avec
+  le projet, son code source et sa documentation :
+  https://oric.signal11.org.uk/html/diagrom.htm
+
+Le `.uf2` distribué est donc le complet,
+`loci-firmware-0.3.1-midi-name-20261214.uf2`.
 
 ## Flasher la LOCI (d'après le manuel de la LOCI)
 
@@ -188,13 +193,14 @@ git submodule update --init --checkout
 
 ```
 ./compiler-mac.sh          # ou : ./compiler-mac.sh propre
-./compiler-mac.sh diag     # avec la ROM de diagnostic, pour soi seulement
+./compiler-mac.sh sansdiag # sans la ROM de diagnostic
 ```
 
 Le script explique ce qu'il faut : compilateur ARM 14.2.rel1 dans `~/opt`,
 libc « nano » (`-DLOCI_NANO_LIBC=ON`, la libc complète ne tient pas en
 RAM), et la ROM `locirom` dans `src/roms/` (non suivie par git). Par
-défaut, il compile **sans** la ROM de diagnostic (`-DLOCI_DIAG_ROM=OFF`).
-Avec `diag`, il faut aussi `test108k.rom` dans `src/roms/` (extraite du
-`.uf2` d'origine).
+défaut, il embarque aussi la ROM de diagnostic de Mike Brown, qui doit
+alors être dans `src/roms/test108k.rom` (extraite du `.uf2` d'origine ;
+projet d'origine : https://oric.signal11.org.uk/html/diagrom.htm). `sansdiag` compile
+sans elle (`-DLOCI_DIAG_ROM=OFF`).
 Le résultat est `build/src/loci-firmware.uf2`.
